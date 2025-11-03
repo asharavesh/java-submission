@@ -1,0 +1,166 @@
+// File: BankingApp.java
+package com.example.banking;
+
+import org.springframework.context.annotation.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.*;
+import org.springframework.transaction.annotation.*;
+import org.hibernate.*;
+import org.hibernate.cfg.Configuration;
+import javax.persistence.*;
+import java.util.List;
+
+// -------------------- ENTITY CLASSES --------------------
+
+@Entity
+@Table(name = "accounts")
+class Account {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private int id;
+    private String ownerName;
+    private double balance;
+
+    public Account() {}
+    public Account(String ownerName, double balance) {
+        this.ownerName = ownerName;
+        this.balance = balance;
+    }
+
+    public int getId() { return id; }
+    public String getOwnerName() { return ownerName; }
+    public double getBalance() { return balance; }
+
+    public void setOwnerName(String ownerName) { this.ownerName = ownerName; }
+    public void setBalance(double balance) { this.balance = balance; }
+
+    @Override
+    public String toString() {
+        return "Account [id=" + id + ", owner=" + ownerName + ", balance=" + balance + "]";
+    }
+}
+
+@Entity
+@Table(name = "transactions")
+class TransactionRecord {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private int id;
+    private int fromAccountId;
+    private int toAccountId;
+    private double amount;
+
+    public TransactionRecord() {}
+    public TransactionRecord(int fromAccountId, int toAccountId, double amount) {
+        this.fromAccountId = fromAccountId;
+        this.toAccountId = toAccountId;
+        this.amount = amount;
+    }
+
+    public int getId() { return id; }
+    public int getFromAccountId() { return fromAccountId; }
+    public int getToAccountId() { return toAccountId; }
+    public double getAmount() { return amount; }
+}
+
+// -------------------- DAO LAYER --------------------
+
+@Repository
+class AccountDAO {
+    @Autowired
+    private SessionFactory sessionFactory;
+
+    public Account getAccountById(int id) {
+        Session session = sessionFactory.getCurrentSession();
+        return session.get(Account.class, id);
+    }
+
+    public void updateAccount(Account account) {
+        Session session = sessionFactory.getCurrentSession();
+        session.update(account);
+    }
+}
+
+@Repository
+class TransactionDAO {
+    @Autowired
+    private SessionFactory sessionFactory;
+
+    public void saveTransaction(TransactionRecord tx) {
+        Session session = sessionFactory.getCurrentSession();
+        session.save(tx);
+    }
+}
+
+// -------------------- SERVICE LAYER --------------------
+
+@Service
+class BankingService {
+    @Autowired
+    private AccountDAO accountDAO;
+
+    @Autowired
+    private TransactionDAO transactionDAO;
+
+    @Transactional
+    public void transferMoney(int fromId, int toId, double amount) {
+        Account fromAcc = accountDAO.getAccountById(fromId);
+        Account toAcc = accountDAO.getAccountById(toId);
+
+        if (fromAcc.getBalance() < amount) {
+            throw new RuntimeException("Insufficient Balance!");
+        }
+
+        fromAcc.setBalance(fromAcc.getBalance() - amount);
+        toAcc.setBalance(toAcc.getBalance() + amount);
+
+        accountDAO.updateAccount(fromAcc);
+        accountDAO.updateAccount(toAcc);
+
+        TransactionRecord tx = new TransactionRecord(fromId, toId, amount);
+        transactionDAO.saveTransaction(tx);
+
+        System.out.println("Transaction Successful: " + amount + " transferred from " 
+                           + fromAcc.getOwnerName() + " to " + toAcc.getOwnerName());
+    }
+}
+
+// -------------------- SPRING CONFIGURATION --------------------
+
+@Configuration
+@EnableTransactionManagement
+@ComponentScan(basePackages = "com.example.banking")
+class AppConfig {
+
+    @Bean
+    public SessionFactory sessionFactory() {
+        return new Configuration()
+                .configure("hibernate.cfg.xml") // ensure you have hibernate.cfg.xml in resources
+                .addAnnotatedClass(Account.class)
+                .addAnnotatedClass(TransactionRecord.class)
+                .buildSessionFactory();
+    }
+
+    @Bean
+    public org.springframework.orm.hibernate5.HibernateTransactionManager transactionManager(SessionFactory sessionFactory) {
+        return new org.springframework.orm.hibernate5.HibernateTransactionManager(sessionFactory);
+    }
+}
+
+// -------------------- MAIN APPLICATION --------------------
+
+public class BankingApp {
+    public static void main(String[] args) {
+        AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(AppConfig.class);
+        BankingService bankingService = context.getBean(BankingService.class);
+
+        try {
+            // Example transfer (assuming accounts exist in DB)
+            bankingService.transferMoney(1, 2, 500.0);
+        } catch (Exception e) {
+            System.out.println("Transaction Failed: " + e.getMessage());
+        }
+
+        context.close();
+    }
+}
