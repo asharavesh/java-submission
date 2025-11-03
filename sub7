@@ -1,0 +1,62 @@
+// File: StudentManagementApp.java
+package com.example.studentmanagement;
+
+import org.springframework.context.annotation.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.*;
+import org.springframework.transaction.annotation.*;
+import org.hibernate.*;
+import org.hibernate.cfg.Configuration;
+import javax.persistence.*;
+import java.util.*;
+
+// -------------------- ENTITY CLASSES --------------------
+
+@Entity
+@Table(name = "students")
+class Student {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private int id;
+    private String name;
+    private String course;
+    private double feesPaid;
+
+    public Student() {}
+    public Student(String name, String course, double feesPaid) {
+        this.name = name;
+        this.course = course;
+        this.feesPaid = feesPaid;
+    }
+
+    public int getId() { return id; }
+    public String getName() { return name; }
+    public String getCourse() { return course; }
+    public double getFeesPaid() { return feesPaid; }
+
+    public void setName(String name) { this.name = name; }
+    public void setCourse(String course) { this.course = course; }
+    public void setFeesPaid(double feesPaid) { this.feesPaid = feesPaid; }
+
+    @Override
+    public String toString() {
+        return "Student [id=" + id + ", name=" + name + ", course=" + course + ", feesPaid=" + feesPaid + "]";
+    }
+}
+
+// -------------------- DAO LAYER --------------------
+
+@Repository
+class StudentDAO {
+    @Autowired
+    private SessionFactory sessionFactory;
+
+    public void saveStudent(Student s) {
+        sessionFactory.getCurrentSession().save(s);
+    }
+
+    public Student getStudent(int id) {
+        return sessionFactory.getCurrentSession().get(Student.class, id);
+    }
+
+    public voi
