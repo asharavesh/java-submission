@@ -1,0 +1,75 @@
+/* ============================
+   File: login.html
+   ============================ */
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login Page</title>
+</head>
+<body>
+    <h2>Login Form</h2>
+    <form action="LoginServlet" method="post">
+        Username: <input type="text" name="username" required><br><br>
+        Password: <input type="password" name="password" required><br><br>
+        <input type="submit" value="Login">
+    </form>
+</body>
+</html>
+
+
+/* ============================
+   File: LoginServlet.java
+   ============================ */
+import java.io.*;
+import javax.servlet.*;
+import javax.servlet.http.*;
+
+public class LoginServlet extends HttpServlet {
+
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        response.setContentType("text/html");
+        PrintWriter out = response.getWriter();
+
+        // Retrieve username and password from form
+        String user = request.getParameter("username");
+        String pass = request.getParameter("password");
+
+        // Hardcoded validation for demonstration
+        if (user.equals("admin") && pass.equals("1234")) {
+            out.println("<html><body>");
+            out.println("<h2>Welcome, " + user + "!</h2>");
+            out.println("<p>Login successful. You have successfully logged in to your account.</p>");
+            out.println("</body></html>");
+        } else {
+            out.println("<html><body>");
+            out.println("<h2>Invalid Credentials</h2>");
+            out.println("<p>Sorry, username or password is incorrect.</p>");
+            out.println("<a href='login.html'>Try Again</a>");
+            out.println("</body></html>");
+        }
+    }
+}
+
+
+/* ============================
+   File: WEB-INF/web.xml
+   ============================ */
+<web-app xmlns="http://xmlns.jcp.org/xml/ns/javaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/javaee
+         http://xmlns.jcp.org/xml/ns/javaee/web-app_4_0.xsd"
+         version="4.0">
+
+    <servlet>
+        <servlet-name>LoginServlet</servlet-name>
+        <servlet-class>LoginServlet</servlet-class>
+    </servlet>
+
+    <servlet-mapping>
+        <servlet-name>LoginServlet</servlet-name>
+        <url-pattern>/LoginServlet</url-pattern>
+    </servlet-mapping>
+
+</web-app>
